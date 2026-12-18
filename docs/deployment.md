@@ -13,7 +13,7 @@ For a combined Vercel deployment, follow the Vercel instructions below. For sepa
 Database migrations and category seeding have been verified against Neon. Vercel configuration is included, but no Vercel project or production deployment has been connected.
 
 ## Vercel deployment
-Import the repository into Vercel with the repository root as the project root. The root `vercel.json` builds the Vite frontend into `apps/web/dist`, generates Prisma Client, and exposes the Express API through the Vercel function at `api/[...path].ts`. The frontend calls `/api` on the same deployment in production; leave `VITE_API_URL` unset.
+Import the repository into Vercel with the repository root as the project root. The root `vercel.json` builds the Vite frontend into `apps/web/dist`, generates Prisma Client, and exposes the Express API through Vercel functions that cover API paths one to five segments deep. The frontend calls `/api` on the same deployment in production; leave `VITE_API_URL` unset.
 
 Set these environment variables in Vercel for Production and Preview as appropriate:
 
