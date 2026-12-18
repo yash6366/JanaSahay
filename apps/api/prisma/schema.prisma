@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  CITIZEN
+  ADMIN
+  OFFICER
+}
+
+enum GovernmentLevel {
+  CENTRAL
+  STATE
+}
+
+enum SchemeStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  PUBLISHED
+  ARCHIVED
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  NEEDS_REVIEW
+}
+
+enum RuleOperator {
+  EQ
+  NE
+  GT
+  GTE
+  LT
+  LTE
+  IN
+  NOT_IN
+  BETWEEN
+  IS_TRUE
+  IS_FALSE
+}
+
+model User {
+  id           String             @id @default(uuid()) @db.Uuid
+  email        String             @unique
+  passwordHash String
+  isActive     Boolean            @default(true)
+  role         Role               @default(CITIZEN)
+  createdAt    DateTime           @default(now())
+  profile      CitizenProfile?
+  schemes      GovernmentScheme[] @relation("SchemeCreator")
+  auditLogs    AuditLog[]
+  notificationPreference NotificationPreference?
+}
+
+model CitizenProfile {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @unique @db.Uuid
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName           String?
+  dateOfBirth        DateTime?
+  gender             String?
+  state              String?   @default("Karnataka")
+  district           String?
+  taluk              String?
+  village            String?
+  residenceType      String?
+  occupation         String?
+  annualFamilyIncome Decimal?  @db.Decimal(12, 2)
+  educationLevel     String?
+  socialCategory     String?
+  minority           Boolean?
+  disability         Boolean?
+  maritalStatus      String?
+  farmer             Boolean?
+  landholding        String?
+  employmentStatus   String?
+  preferredLanguage  String    @default("en")
+  consentAt          DateTime?
+  updatedAt          DateTime  @updatedAt
+}
+
+model Category {
+  id      String             @id @default(uuid()) @db.Uuid
+  name    String             @unique
+  schemes GovernmentScheme[]
+}
+
+model Department {
+  id      String             @id @default(uuid()) @db.Uuid
+  name    String
+  level   GovernmentLevel
+  schemes GovernmentScheme[]
+}
+
+model GovernmentScheme {
+  id                   String              @id @default(uuid()) @db.Uuid
+  code                 String              @unique
+  name                 String
+  level                GovernmentLevel
+  categoryId           String              @db.Uuid
+  category             Category            @relation(fields: [categoryId], references: [id])
+  departmentId         String?             @db.Uuid
+  department           Department?         @relation(fields: [departmentId], references: [id])
+  summary              String
+  description          String
+  benefits             String[]
+  targetBeneficiaries  String[]
+  applicationProcedure String?
+  applicationUrl       String?
+  officialSourceUrl    String?
+  status               SchemeStatus        @default(DRAFT)
+  verification         VerificationStatus  @default(UNVERIFIED)
+  lastVerifiedAt       DateTime?
+  deadline             DateTime?
+  createdById          String?             @db.Uuid
+  createdBy            User?               @relation("SchemeCreator", fields: [createdById], references: [id])
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  rules                EligibilityRule[]
+  documents            SchemeDocument[]
+  results              EligibilityResult[]
+  bookmarks            Bookmark[]
+  schemeTranslations   SchemeTranslation[]
+
+  @@index([level, status, verification])
+  @@index([categoryId])
+}
+
+model EligibilityRule {
+  id                   String           @id @default(uuid()) @db.Uuid
+  schemeId             String           @db.Uuid
+  scheme               GovernmentScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  field                String
+  operator             RuleOperator
+  value                Json
+  explanation          String?
+  mandatory            Boolean          @default(true)
+  groupNumber          Int              @default(1)
+  logicalGroupOperator String           @default("AND")
+
+  @@index([schemeId])
+}
+
+model SchemeTranslation {
+  id                      String           @id @default(uuid()) @db.Uuid
+  schemeId                String           @db.Uuid
+  scheme                  GovernmentScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  languageCode            String
+  name                    String
+  summary                 String
+  description             String
+  applicationInstructions String?
+
+  @@unique([schemeId, languageCode])
+}
+
+model SchemeDocument {
+  id          String           @id @default(uuid()) @db.Uuid
+  schemeId    String           @db.Uuid
+  scheme      GovernmentScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  required    Boolean          @default(true)
+}
+
+model EligibilityResult {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @db.Uuid
+  schemeId        String           @db.Uuid
+  scheme          GovernmentScheme @relation(fields: [schemeId], references: [id], onDelete: Restrict)
+  eligible        Boolean
+  resultStatus    String           @default("NEEDS_MORE_INFORMATION")
+  profileSnapshot Json
+  ruleSnapshot    Json
+  matchedRules    Json
+  missingFields   String[]
+  failedRules     Json
+  createdAt       DateTime         @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Bookmark {
+  userId    String           @db.Uuid
+  schemeId  String           @db.Uuid
+  scheme    GovernmentScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+
+  @@id([userId, schemeId])
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Announcement {
+  id          String    @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model NotificationPreference {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailNotices   Boolean  @default(true)
+  deadlineAlerts Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String   @db.Uuid
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

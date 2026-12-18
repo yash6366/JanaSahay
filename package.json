@@ -1,0 +1,19 @@
+{
+  "name": "janasahay",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @janasahay/api & npm run dev --workspace @janasahay/web",
+    "build": "npm run build --workspaces --if-present",
+    "vercel:build": "npm run db:generate --workspace @janasahay/api && npm run build --workspace @janasahay/web",
+    "check": "npm run check --workspaces --if-present",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
