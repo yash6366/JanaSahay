@@ -1,6 +1,7 @@
 {
   "name": "janasahay",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "workspaces": [
     "apps/web",
